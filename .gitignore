@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local database (SQLite fallback / dev)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Secrets and local overrides
+.env
+.env.local
+
+# Local QA artifacts
+preview-*.png

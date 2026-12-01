@@ -1,0 +1,88 @@
+# Default watchlist. Seeded once, on the first boot of an empty database.
+# After that, manage sources from the dashboard (Sources -> Add source).
+# interval_minutes is a floor; the worker applies +-8% jitter.
+feeds:
+  - name: CISA Advisories
+    url: https://www.cisa.gov/cybersecurity-advisories/all.xml
+    category: government
+    interval_minutes: 45
+
+  - name: CISA News
+    url: https://www.cisa.gov/news.xml
+    category: government
+    interval_minutes: 120
+
+  - name: NCSC UK Reports
+    url: https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml
+    category: government
+    interval_minutes: 90
+
+  - name: CERT-EU Threat Intelligence
+    url: https://cert.europa.eu/publications/threat-intelligence-rss
+    category: government
+    interval_minutes: 90
+
+  - name: Microsoft MSRC Update Guide
+    url: https://api.msrc.microsoft.com/update-guide/rss
+    category: vendor
+    interval_minutes: 60
+
+  - name: Ubuntu Security Notices
+    url: https://ubuntu.com/security/notices/rss.xml
+    category: vendor
+    interval_minutes: 45
+
+  - name: Palo Alto Networks Security
+    url: https://security.paloaltonetworks.com/rss.xml
+    category: vendor
+    interval_minutes: 60
+
+  - name: Jenkins Security Advisories
+    url: https://www.jenkins.io/security/advisories/rss.xml
+    category: vendor
+    interval_minutes: 120
+
+  - name: Drupal Security Advisories
+    url: https://www.drupal.org/security/rss.xml
+    category: vendor
+    interval_minutes: 120
+
+  - name: WordPress Security
+    url: https://wordpress.org/news/category/security/feed/
+    category: vendor
+    interval_minutes: 120
+
+  - name: Chrome Releases
+    url: https://chromereleases.googleblog.com/feeds/posts/default
+    category: vendor
+    interval_minutes: 90
+
+  - name: Zero Day Initiative Advisories
+    url: https://www.zerodayinitiative.com/rss/published/
+    category: research
+    interval_minutes: 120
+
+  - name: GitHub Security Blog
+    url: https://github.blog/security/feed/
+    category: research
+    interval_minutes: 60
+
+  - name: Exploit-DB
+    url: https://www.exploit-db.com/rss.xml
+    category: exploit
+    interval_minutes: 60
+
+  - name: SANS Internet Storm Center
+    url: https://isc.sans.edu/rssfeed.xml
+    category: research
+    interval_minutes: 30
+
+  - name: The Hacker News
+    url: https://feeds.feedburner.com/TheHackersNews
+    category: news
+    interval_minutes: 20
+
+  - name: BleepingComputer
+    url: https://www.bleepingcomputer.com/feed/
+    category: news
+    interval_minutes: 20

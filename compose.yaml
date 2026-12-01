@@ -1,0 +1,118 @@
+name: vuln-radar
+
+# Shared runtime settings for the web app and the ingestion worker.
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-vulnradar}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}@db:5432/${POSTGRES_DB:-vulnradar}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  KEV_ENABLED: ${KEV_ENABLED:-true}
+  KEV_SYNC_HOURS: ${KEV_SYNC_HOURS:-6}
+  SEED_DEFAULT_FEEDS: ${SEED_DEFAULT_FEEDS:-true}
+  DEFAULT_POLL_MINUTES: ${DEFAULT_POLL_MINUTES:-30}
+  WORKER_TICK_SECONDS: ${WORKER_TICK_SECONDS:-15}
+  RETENTION_DAYS: ${RETENTION_DAYS:-180}
+  FETCH_CONCURRENCY: ${FETCH_CONCURRENCY:-3}
+  REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-45}
+  MAX_FEED_BYTES: ${MAX_FEED_BYTES:-26214400}
+  MAX_ENTRIES_PER_FETCH: ${MAX_ENTRIES_PER_FETCH:-500}
+  ALLOW_PRIVATE_FEEDS: ${ALLOW_PRIVATE_FEEDS:-false}
+  FEED_USER_AGENT: ${FEED_USER_AGENT:-VulnRadar/1.0 (self-hosted SOC feed collector)}
+  NOTIFY_ENABLED: ${NOTIFY_ENABLED:-true}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+  SMTP_HOST: ${SMTP_HOST:-}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  SMTP_FROM: ${SMTP_FROM:-}
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  SMTP_SSL: ${SMTP_SSL:-false}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vulnradar}
+      POSTGRES_USER: ${POSTGRES_USER:-vulnradar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - core
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vuln-radar:1.0.0
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app-env
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${WEB_PORT:-8090}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - core
+      - edge
+    stop_grace_period: 30s
+    logging: *default-logging
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vuln-radar:1.0.0
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app-env
+    command: ["python", "-m", "app.worker"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - core
+      - edge
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+    logging: *default-logging
+
+networks:
+  # Database never talks to the internet and is not published on the host.
+  core:
+    internal: true
+  # Outbound-only path used by web/worker to fetch feeds and the KEV catalog.
+  edge: {}
+
+volumes:
+  db-data:
